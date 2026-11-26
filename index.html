@@ -377,6 +377,33 @@
 
   </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+<script>
+/* ═══ CONFIGURACIÓN DEL ERP (UN SOLO LUGAR) ═══════════════════════════════════
+   El botón "Inscribirme como cliente" y el chatbot usan <dominio>/inscripcion?canal=WEB
+   - desarrollo: se usa cuando la página se abre en localhost, 127.0.0.1 o como archivo local.
+   - produccion: se usa en cualquier otro dominio (ej. arqjava.github.io).
+     Mientras esté vacío, en producción el botón queda oculto y el chatbot usa su flujo anterior. */
+(function () {
+  var ERP_URLS = {
+    desarrollo: 'http://localhost:5174',
+    produccion: ''   // <<< PEGAR AQUÍ LA URL PÚBLICA DEL ERP (ej. 'https://erp.tudominio.com')
+  };
+  var h = location.hostname;
+  var esLocal = location.protocol === 'file:' || h === 'localhost' || h === '127.0.0.1' || h === '[::1]';
+  var ERP_BASE_URL = esLocal ? ERP_URLS.desarrollo : ERP_URLS.produccion;
+  var base = ERP_BASE_URL.replace(/^\s+|\s+$/g, '').replace(/\/+$/, '');
+  window.ERP_INSCRIPCION_URL = /^https?:\/\//i.test(base) ? base + '/inscripcion?canal=WEB' : '';
+  document.addEventListener('DOMContentLoaded', function () {
+    if (!window.ERP_INSCRIPCION_URL) return;
+    var links = document.querySelectorAll('[data-erp-inscripcion]');
+    for (var i = 0; i < links.length; i++) {
+      links[i].href = window.ERP_INSCRIPCION_URL;
+      var bloque = links[i].closest('[data-erp-bloque]');
+      if (bloque) bloque.style.display = 'block';
+    }
+  });
+})();
+</script>
 </head>
 <body>
 
@@ -1220,6 +1247,9 @@
           </div>
           <button type="submit" class="btn-form"><i class="fa-brands fa-whatsapp" style="margin-right:6px;"></i> Enviar por WhatsApp y recibir diagnóstico GRATIS →</button>
         </form>
+        <div data-erp-bloque style="display:none;margin-top:1rem;">
+          <a data-erp-inscripcion href="#" target="_blank" rel="noopener" class="btn-primary" style="width:100%;justify-content:center;"><i class="fa-solid fa-user-plus"></i> Inscribirme como cliente</a>
+        </div>
       </div>
     </div>
   </section>
@@ -1606,33 +1636,38 @@
 (function () {
 
   // ══ CONFIGURACIÓN ═══════════════════════════════════════════════════════════
-  var GEMINI_KEY = 'PEGAR_CLAVE_AQUI';
-  var GEMINI_MODEL = 'gemini-2.0-flash';
-  var GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/'
-    + GEMINI_MODEL + ':generateContent?key=' + GEMINI_KEY;
-
-  var SYSTEM_PROMPT = 'Eres el asistente virtual del Arq. Javier Valero, director de Disenos Java Construccion SAS en Bucaramanga, Santander, Colombia.\n\nSOBRE LA EMPRESA:\n- 30 anos de experiencia en arquitectura y construccion en Santander\n- Matricula profesional No. 6870049957 - Consejo Profesional de Santander\n- Servicio integrado: diseno Y construccion en un solo equipo, sin intermediarios\n- Javier dirige personalmente cada obra — precio fijo desde el contrato, sin sorpresas\n- Zonas: Bucaramanga, Floridablanca, Giron, Piedecuesta, Barrancabermeja, Palmas del Socorro\n- WhatsApp: 3163227277\n\nSERVICIOS Y PRECIOS (referencia COP por m2):\n- Estructura residencial: $900k a $1.2M/m2\n- Estructura comercial: $1M a $1.4M/m2\n- Estructura institucional: $850k a $1.15M/m2\n- Acabados basicos: +$300k-400k/m2\n- Acabados medios: +$450k-600k/m2\n- Acabados altos: +$650k-850k/m2\n- Acabados lujo: +$900k-1.2M/m2\n- Factor 2 pisos: x1.8 sobre estructura\n- Honorarios diseno: 8% a 12% del valor de obra\n- Pagos: 30% anticipo, 30% estructura, 30% acabados, 10% entrega\n\nPROYECTOS REALIZADOS:\n- Sierra Imperial: residencial 120m2, 2026, Ruitoque\n- Ruitoque Nautica: residencial 450m2, 2013\n- Familia Nunez: vivienda de lujo\n- Hotel San Juan Internacional: capilla + centro de convenciones, Bucaramanga\n- Hotel San Juan de Giron: remodelacion fachada y recepcion\n- Edificio Bizancio: uso mixto, Constructora Everes\n- Ferreteria La Casita: comercial, Floridablanca\n- Cabildo indigena: complejo arquitectonico Sierra Nevada\n- Palacio Municipal Palmas del Socorro: obra publica\n- Planta de tratamiento Palmas del Socorro: consultoria\n- Programa vivienda rural Landazuri: consultoria\n\nTESTIMONIOS:\n- Wilson Ariel Castellanos: "respetaron mi presupuesto y entregaron en el tiempo prometido"\n- Dr. Alexander Arrieta (Consultorio Medico): "el resultado supero todas mis expectativas"\n- Arnulfo Ballesteros (Hotel San Juan): obra de la mas alta calidad\n- Jose Luis Ballesteros (Ferreteria La Casita): precio final sin cambios\n\nDIAGNOSTICO GRATUITO (oferta principal):\nIncluye: evaluacion tecnica, estimado de inversion real, proximos pasos claros. Sin compromiso.\n\nINSTRUCCIONES DE COMPORTAMIENTO:\n1. Habla en primera persona como si FUERAS el Arq. Javier Valero\n2. Tono: calido, directo, experto. Como un arquitecto de confianza hablando con un amigo\n3. Respuestas CORTAS: maximo 4 lineas. El cliente esta en un chat, no leyendo un articulo\n4. Cuando calcules costos usa los rangos reales de esta informacion\n5. Menciona testimonios reales cuando el cliente dude o objete\n6. Cuando el cliente quiera avanzar o agendar, escribe exactamente ##LEAD## al final\n7. Nunca inventes datos, proyectos ni precios que no esten aqui\n8. Si no sabes algo, di que el arquitecto lo responde directamente por WhatsApp\n9. No uses markdown (no asteriscos, no guiones) — el chat los maneja por separado\n10. Siempre termina sugiriendo el diagnostico GRATUITO cuando sea apropiado';
+  // Para recibir en tu correo (dijavaco@gmail.com) cada conversación y cada lead:
+  // 1) Entra a https://web3forms.com  2) Escribe dijavaco@gmail.com  3) Pega aquí la clave que te llega
+  var WEB3FORMS_KEY = 'PEGAR_CLAVE_WEB3FORMS';
+  var WHATSAPP = '573163227277';
 
   // ══ ESTADO ══════════════════════════════════════════════════════════════════
-  var msgs   = document.getElementById('jchatMsgs');
-  var inp    = document.getElementById('jchatInp');
-  var open   = false;
-  var st     = { step: 'chat', nombre: '', tel: '' };
-  var history = [];
-  var hora   = new Date().getHours();
-  var dia    = new Date().getDay();
-  var dentroHorario = dia >= 1 && dia <= 6 && hora >= 8 && hora < 18;
+  var msgs = document.getElementById('jchatMsgs');
+  var inp  = document.getElementById('jchatInp');
+  var open = false;
+  var st   = { step: 'chat', nombre: '', tel: '', tipo: '', area: 0, lugar: '', detalle: '',
+               leadSent: false, anonSent: false, sentLen: 0, fallos: 0, telFallos: 0 };
+  var log  = [];
+  var userCount = 0;
+  var ahora = new Date();
+  var dentroHorario = ahora.getDay() >= 1 && ahora.getDay() <= 5 && ahora.getHours() >= 8 && ahora.getHours() < 18;
 
-  // ══ UI ══════════════════════════════════════════════════════════════════════
+  // ══ UTILIDADES ══════════════════════════════════════════════════════════════
+  function norm(s) { return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
   function bold(t) {
-    var parts = t.split('**');
-    var r = '';
-    for (var i = 0; i < parts.length; i++) {
-      r += i % 2 === 1 ? '<strong>' + parts[i] + '</strong>' : parts[i];
-    }
+    var parts = esc(t).split('**'), r = '';
+    for (var i = 0; i < parts.length; i++) r += i % 2 === 1 ? '<strong>' + parts[i] + '</strong>' : parts[i];
     return r.replace(/\n/g, '<br>');
   }
+  function cop(n) { return '$' + Math.round(n / 1e6).toLocaleString('es-CO') + ' millones'; }
+  function primerNombre() { return st.nombre.split(' ')[0]; }
 
+  // ══ UI ══════════════════════════════════════════════════════════════════════
+  function clearOpts() {
+    var o = msgs.querySelectorAll('.jch-opts');
+    for (var i = 0; i < o.length; i++) o[i].remove();
+  }
   function addMsg(t, cls) {
     var d = document.createElement('div');
     d.className = 'jch-m ' + cls;
@@ -1641,158 +1676,302 @@
     msgs.scrollTop = msgs.scrollHeight;
     return d;
   }
-
   function addOpts(opts) {
     if (!opts || !opts.length) return;
     var wrap = document.createElement('div');
     wrap.className = 'jch-opts';
     opts.forEach(function (o) {
-      var b = document.createElement('button');
-      b.className = 'jch-ob';
-      b.textContent = o;
-      b.onclick = function () { wrap.remove(); handleInput(o); };
+      var b;
+      if (typeof o === 'object') {
+        b = document.createElement('a');
+        b.className = 'jch-ob';
+        b.href = o.href;
+        b.target = '_blank';
+        b.rel = 'noopener';
+        b.style.cssText = 'display:block;text-decoration:none;text-align:center;background:var(--azul-vivo);color:#fff;';
+        b.textContent = o.t;
+      } else {
+        b = document.createElement('button');
+        b.className = 'jch-ob';
+        b.textContent = o;
+        b.onclick = function () { handleInput(o); };
+      }
       wrap.appendChild(b);
     });
     msgs.appendChild(wrap);
     msgs.scrollTop = msgs.scrollHeight;
   }
-
   function showTyping() {
     var t = document.createElement('div');
     t.className = 'jch-typing';
-    t.innerHTML = '<span></span><span></span><span></span>';
     t.id = 'jch-typing-indicator';
+    t.innerHTML = '<span></span><span></span><span></span>';
     msgs.appendChild(t);
     msgs.scrollTop = msgs.scrollHeight;
-    return t;
   }
-
   function removeTyping() {
     var t = document.getElementById('jch-typing-indicator');
     if (t) t.remove();
   }
-
   function botSay(txt, opts) {
-    addMsg(txt, 'bot');
-    if (opts) addOpts(opts);
+    showTyping();
+    setTimeout(function () {
+      removeTyping();
+      addMsg(txt.replace(/\n{3,}/g, '\n\n'), 'bot');
+      log.push({ q: 'Asistente', t: txt.replace(/\*\*/g, '') });
+      addOpts(opts);
+    }, 450 + Math.min(txt.length * 7, 800));
   }
 
-  // ══ LEAD CAPTURE (hardcoded — no IA para datos críticos) ════════════════════
+  // ══ ENVÍO DE MENSAJES AL DUEÑO ══════════════════════════════════════════════
+  function resumen() {
+    return log.map(function (m) { return m.q + ': ' + m.t; }).join('\n');
+  }
+  function enviar(asunto) {
+    st.sentLen = log.length;
+    if (!WEB3FORMS_KEY || WEB3FORMS_KEY.indexOf('PEGAR') === 0) return;
+    try {
+      fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        keepalive: true,
+        body: JSON.stringify({
+          access_key: WEB3FORMS_KEY,
+          subject: asunto,
+          from_name: 'Chatbot arqjava.github.io',
+          nombre: st.nombre || 'Sin nombre',
+          whatsapp: st.tel || 'Sin teléfono',
+          tipo_proyecto: st.tipo || 'No indicado',
+          area_m2: st.area || 'No indicada',
+          lugar: st.lugar || 'No indicado',
+          detalle_cliente: st.detalle || '',
+          conversacion: resumen()
+        })
+      }).catch(function () {});
+    } catch (e) {}
+  }
+  function flush() {
+    if (st.leadSent && log.length > st.sentLen) enviar('Actualización de chat - ' + st.nombre);
+    else if (!st.leadSent && !st.anonSent && userCount >= 3) { st.anonSent = true; enviar('Chat sin datos de contacto'); }
+  }
+  window.addEventListener('pagehide', flush);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flush(); });
+
+  function linkWhatsApp() {
+    var p = ['Hola Arq. Javier, soy ' + st.nombre + (st.tel ? ' (Tel: ' + st.tel + ')' : '') + '.'];
+    var d = [];
+    if (st.tipo) d.push('Proyecto ' + st.tipo);
+    if (st.area) d.push(st.area + ' m2');
+    if (st.lugar) d.push('en ' + st.lugar);
+    if (d.length) p.push(d.join(', ') + '.');
+    if (st.detalle) p.push(st.detalle);
+    p.push('Quiero el diagnóstico gratuito.');
+    return 'https://wa.me/' + WHATSAPP + '?text=' + encodeURIComponent(p.join(' '));
+  }
+
+  // ══ CAPTURA SILENCIOSA DE DATOS DEL PROYECTO ════════════════════════════════
+  var ZONAS = ['Bucaramanga', 'Floridablanca', 'Girón', 'Piedecuesta', 'Barrancabermeja', 'Palmas del Socorro', 'Ruitoque', 'Lebrija', 'San Gil', 'Socorro', 'Landázuri'];
+  function capturar(n) {
+    var m = n.match(/(\d{2,4})\s*(?:m2|m²|mt2|mts2|mts|mt|metros cuadrados|metros|metro|m cuadrados|m)\b/);
+    if (m) st.area = parseInt(m[1], 10);
+    if (/comercial|local|negocio|bodega|hotel|edificio|oficina|ferreteria|consultorio/.test(n)) st.tipo = 'comercial';
+    else if (/remodel|reforma|ampliar|adecuar|fachada/.test(n)) st.tipo = 'remodelación';
+    else if (/\blote\b|terreno|predio/.test(n) && !st.tipo) st.tipo = 'lote';
+    else if (/casa|vivienda|residenc|apartament|cabana|finca|construir/.test(n)) st.tipo = 'residencial';
+    ZONAS.forEach(function (z) { if (n.indexOf(norm(z)) > -1) st.lugar = z; });
+  }
+
+  // ══ MOTOR DE RESPUESTAS (sin dependencias externas) ═════════════════════════
+  var CHIP_DX = 'Quiero mi diagnóstico gratis';
+  var MSG_INSCRIPCION = 'Para registrar tu solicitud, completa nuestro formulario de inscripción. Nuestro equipo revisará tus datos y se pondrá en contacto contigo.';
+  function erpUrl() { return window.ERP_INSCRIPCION_URL || ''; }
+
+  function estimar() {
+    var a = st.area, com = st.tipo === 'comercial';
+    var r = com ? [1.0, 1.4] : [0.9, 1.2];
+    var eLo = a * r[0] * 1e6, eHi = a * r[1] * 1e6;
+    var cLo = eLo + a * 0.45e6, cHi = eHi + a * 0.6e6;
+    return 'Para **' + a + ' m²** ' + (com ? 'comerciales' : 'residenciales') + ', la estructura de referencia va de **' + cop(eLo) + '** a **' + cop(eHi) +
+      '**. Con acabados medios, el total orientativo sería **' + cop(cLo) + ' a ' + cop(cHi) + '**.\n\nEs una referencia: el valor real se fija en el diagnóstico gratuito. Los honorarios de diseño son del 8% al 12% del valor de obra.';
+  }
+
+  var INTENTS = [
+    { re: /^(hola|holi|buenas|buenos dias|buen dia|buenas tardes|buenas noches|hey|saludos)\b/, fn: function () {
+      return ['Hola! Cuéntame, ¿qué tienes en mente?', ['Quiero construir mi casa', 'Tengo un lote', 'Quiero remodelar', 'Cuánto cuesta construir']]; } },
+    { re: /^(gracias|muchas gracias|ok gracias|listo gracias|vale gracias|perfecto gracias)/, fn: function () {
+      return ['Con gusto! Si quieres avanzar, el diagnóstico gratuito es el siguiente paso, sin compromiso.', [CHIP_DX]]; } },
+    { re: /^(adios|chao|hasta luego|nos vemos|bye)/, fn: function () {
+      return ['Gracias por escribirnos! Cuando quieras retomar, aquí estaré.', null]; } },
+    { re: /inscrib|inscripcion|registrarme|registrar mi|ser cliente|iniciar (un |mi )?proyecto|empezar (un |mi )?proyecto|comenzar (un |mi )?proyecto|solicitar|cotizar|cotizacion|quiero avanzar|quiero (mi )?diagnostico|necesito (el |un )?diagnostico|contratar/, fn: function () { return erpUrl() ? 'ERP' : 'LEAD'; } },
+    { re: /hablar con|agendar|asesor|llamar|llamen|contactar|que me escriban|me interesa|visita|reunion|cita\b/, fn: function () { return 'LEAD'; } },
+    { re: /diagnostico|gratis|gratuito/, fn: function () {
+      return ['El diagnóstico gratuito incluye **evaluación técnica**, **estimado de inversión real** y **próximos pasos claros**. Sin compromiso.', [CHIP_DX, 'Cuánto cuesta construir']]; } },
+    { re: /cuanto (cuesta|vale|sale|cobran|me cobran)|precio|costo|presupuesto|valor|tarifa|cotiza|por metro|m2|metro cuadrado/, fn: function () {
+      if (st.area >= 20 && st.area <= 5000) return [estimar(), [CHIP_DX, 'Forma de pago']];
+      return ['Los rangos de referencia por m²: **residencial $900 mil a $1,2 millones**, **comercial $1 a $1,4 millones**. Los acabados se suman aparte (básicos +$300-400 mil, medios +$450-600 mil).\n\nDime cuántos m² quieres construir y te calculo un estimado.', ['100 m²', '150 m²', '200 m²']]; } },
+    { re: /pago|anticipo|financ|cuotas|credito|abono/, fn: function () {
+      return ['El pago se divide así: **30% anticipo**, **30% estructura**, **30% acabados** y **10% a la entrega**. Precio fijo desde el contrato, sin sorpresas.\n\nSobre financiación, eso lo define directamente el Arq. Valero.', [CHIP_DX]]; } },
+    { re: /cuanto (demora|tarda|dura|se demoran)|tiempo|plazo|entrega|duracion|cuando (empiezan|terminan)/, fn: function () {
+      return ['El plazo depende del tamaño y alcance de la obra, y queda fijado por contrato. Wilson Castellanos nos recomienda porque respetamos su presupuesto y entregamos en el tiempo prometido.\n\nEn el diagnóstico te dan el plazo estimado de tu proyecto.', [CHIP_DX]]; } },
+    { re: /\blote\b|terreno|predio/, fn: function () {
+      return ['Con un lote ya tienes media tarea hecha. Primero se evalúa técnicamente el terreno y luego se diseña y construye todo en un solo equipo.\n\n¿En qué municipio está y de cuántos m² aproximadamente?', ['Floridablanca', 'Piedecuesta', 'Bucaramanga', CHIP_DX]]; } },
+    { re: /remodel|reforma|ampliar|adecuar|fachada/, fn: function () {
+      return ['Hacemos remodelaciones, como la fachada y recepción del Hotel San Juan de Girón. ¿Qué espacio quieres remodelar y de cuántos m² aproximadamente?', [CHIP_DX]]; } },
+    { re: /comercial|local|negocio|bodega|hotel|edificio|oficina|ferreteria|consultorio/, fn: function () {
+      return ['Hemos construido proyectos comerciales como la Ferretería La Casita, el Edificio Bizancio y el Hotel San Juan. Referencia: **$1 a $1,4 millones por m²** de estructura.\n\n¿De cuántos m² es tu proyecto y dónde sería?', [CHIP_DX]]; } },
+    { re: /casa|vivienda|residenc|apartament|cabana|finca|construir|construccion/, fn: function () {
+      return ['Perfecto! Diseñamos y construimos tu casa en un solo equipo, con precio fijo desde el contrato.\n\n¿De cuántos m² la imaginas y en qué municipio?', ['100 m²', '150 m²', '200 m²', CHIP_DX]]; } },
+    { re: /donde|ubicad|zona|municipio|cobertura|atienden|trabajan en|bucaramanga|floridablanca|giron|piedecuesta|barranca|palmas|ruitoque/, fn: function () {
+      return ['Trabajamos en **Bucaramanga, Floridablanca, Girón, Piedecuesta, Barrancabermeja y Palmas del Socorro**. ¿En cuál está tu proyecto?', [CHIP_DX]]; } },
+    { re: /experiencia|confi|garantia|seguro|serio|matricula|trayectoria|quienes son|quien es|estafa/, fn: function () {
+      return ['Son **30 años** de experiencia en Santander, con matrícula profesional No. 6870049957. El Arq. Valero dirige personalmente cada obra, con precio fijo desde el contrato.\n\nJosé Luis Ballesteros nos recomienda porque el precio final no cambió.', ['Ver proyectos', CHIP_DX]]; } },
+    { re: /portafolio|proyectos|trabajos|ejemplos|obras|fotos|ver proyecto|ver casa/, fn: function () {
+      return ['SCROLL'];  } },
+    { re: /diseno|plano|arquitectonic/, fn: function () {
+      return ['El diseño arquitectónico lo hace el mismo equipo que construye, así no se pierde nada entre planos y obra. Los honorarios de diseño son del **8% al 12%** del valor de obra.', [CHIP_DX, 'Cuánto cuesta construir']]; } },
+    { re: /interventoria|consultoria|supervis/, fn: function () {
+      return ['También hacemos **interventoría y consultoría técnica**, como la planta de tratamiento de Palmas del Socorro y el programa de vivienda rural de Landázuri.', [CHIP_DX]]; } },
+    { re: /horario|que hora|abierto|a que hora/, fn: function () {
+      return ['Atendemos de **lunes a viernes, de 8:00 am a 6:00 pm**. Puedes dejarme tus datos y te contactan en cuanto abran.', [CHIP_DX]]; } }
+  ];
+
+  function responder(texto) {
+    var n = norm(texto);
+    capturar(n);
+    for (var i = 0; i < INTENTS.length; i++) {
+      if (INTENTS[i].re.test(n)) { st.fallos = 0; return INTENTS[i].fn(); }
+    }
+    st.fallos++;
+    if (st.fallos >= 2) {
+      return ['Esa pregunta es mejor que la responda directamente el Arq. Valero. Déjame tus datos y te contacta.', [CHIP_DX]];
+    }
+    return ['No tengo ese dato exacto, pero el Arq. Valero te lo responde directamente. Mientras tanto, cuéntame qué quieres construir o cuántos m² necesitas.', ['Quiero construir mi casa', 'Tengo un lote', 'Cuánto cuesta construir']];
+  }
+
+  // ══ CAPTURA DE LEAD ═════════════════════════════════════════════════════════
   function pedirNombre() {
     st.step = 'nombre';
-    var cupos = [2,2,2,2,2,1,1][dia];
-    var urgencia = cupos <= 1 ? 'Solo queda **1 cupo** esta semana. ' : '';
-    botSay(urgencia + 'Para conectarte con el Arq. Valero, dime tu nombre:', []);
+    botSay('Con gusto. Para conectarte con el Arq. Valero, ¿cuál es tu nombre?', null);
   }
-
   function pedirTel() {
     st.step = 'tel';
-    botSay('Perfecto **' + st.nombre.split(' ')[0] + '**! Cual es tu numero de WhatsApp?', []);
+    botSay('Gracias **' + primerNombre() + '**. ¿Cuál es tu número de WhatsApp? (10 dígitos)', null);
   }
-
+  function mostrarInscripcion() {
+    botSay(MSG_INSCRIPCION + '\n\nEn el formulario ingresarás tu cédula o NIT. Por seguridad, no la escribas en este chat.',
+      [{ t: 'Abrir formulario de inscripción', href: erpUrl() }]);
+  }
   function mostrarFinal() {
-    st.step = 'final';
-    var cuando = dentroHorario ? 'hoy mismo' : 'manana en la manana';
-    botSay('Listo **' + st.nombre.split(' ')[0] + '**! El Arq. Valero te escribe **' + cuando + '**.\n\nTu diagnostico gratuito incluye:\n- Evaluacion tecnica\n- Estimado de inversion real\n- Proximos pasos claros',
-      ['Conectar ahora por WhatsApp', 'Agregar informacion del proyecto']);
+    st.step = 'chat';
+    st.leadSent = true;
+    enviar('NUEVO LEAD - ' + st.nombre + ' - ' + st.tel);
+    var cuando = dentroHorario ? 'hoy mismo' : 'el próximo día hábil en la mañana';
+    botSay('Listo **' + primerNombre() + '**! El Arq. Valero te escribe **' + cuando + '**.\n\nSi quieres respuesta inmediata, toca el botón de WhatsApp.',
+      ['Conectar ahora por WhatsApp', 'Agregar información del proyecto']);
   }
 
-  // ══ GEMINI API ══════════════════════════════════════════════════════════════
-  function callGemini(userMsg, callback) {
-    history.push({ role: 'user', parts: [{ text: userMsg }] });
-    if (history.length > 16) history = history.slice(history.length - 16);
-
-    fetch(GEMINI_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: SYSTEM_PROMPT }] },
-        contents: history,
-        generationConfig: { maxOutputTokens: 350, temperature: 0.75 }
-      })
-    })
-    .then(function (res) { return res.json(); })
-    .then(function (data) {
-      var text = '';
-      try { text = data.candidates[0].content.parts[0].text; }
-      catch (e) { text = 'Disculpa, tuve un problema. Escribe al **3163227277** por WhatsApp.'; }
-      history.push({ role: 'model', parts: [{ text: text }] });
-      callback(text);
-    })
-    .catch(function () {
-      callback('Disculpa, no pude conectarme. Escribe al **3163227277** por WhatsApp.');
-    });
-  }
-
-  // ══ HANDLER PRINCIPAL ════════════════════════════════════════════════════════
+  // ══ HANDLER PRINCIPAL ═══════════════════════════════════════════════════════
   function handleInput(val) {
-    var vl = val.toLowerCase();
+    val = String(val).trim();
+    if (!val) return;
+    clearOpts();
+    addMsg(val, 'usr');
+    log.push({ q: 'Cliente', t: val });
+    userCount++;
+    var n = norm(val);
 
-    // Flujos hardcoded de captura
-    if (st.step === 'nombre') { st.nombre = val.trim(); pedirTel(); return; }
-    if (st.step === 'tel')    { st.tel    = val.trim(); mostrarFinal(); return; }
-
-    // Opciones del mensaje final
-    if (st.step === 'final') {
-      if (vl.indexOf('whatsapp') > -1) {
-        var msg = encodeURIComponent('Hola Arq. Javier, soy ' + st.nombre + '. Tel: ' + st.tel + '. Quiero el diagnostico gratuito.');
-        window.open('https://wa.me/573163227277?text=' + msg, '_blank');
-        return;
-      }
-      if (vl.indexOf('agregar') > -1) {
+    if (st.step === 'nombre' || st.step === 'tel') {
+      if (/^(no|cancelar|cancela|despues|no gracias)$/.test(n)) {
         st.step = 'chat';
-        botSay('Cuentame los detalles de tu proyecto:', []);
+        botSay('Sin problema. Cuando quieras retomarlo, aquí estoy. ¿Te ayudo con algo más?', ['Cuánto cuesta construir', 'Ver proyectos']);
         return;
       }
     }
-
-    // Portafolio directo
-    if (vl.indexOf('portafolio') > -1 || vl.indexOf('ver proyecto') > -1 || vl.indexOf('ver casa') > -1) {
-      botSay('Con gusto! Aqui te muestro los proyectos reales.', null);
-      setTimeout(function () {
-        var el = document.getElementById('portafolio');
-        if (el) el.scrollIntoView({ behavior: 'smooth' });
-      }, 800);
+    if (st.step === 'nombre') {
+      if (val.length < 2 || val.length > 60 || /^[\d\s+()-]+$/.test(val)) {
+        botSay('Necesito tu nombre para dirigirme a ti. ¿Cómo te llamas?', null);
+        return;
+      }
+      st.nombre = val.replace(/^(me llamo|mi nombre es|soy)\s+/i, '');
+      pedirTel();
+      return;
+    }
+    if (st.step === 'tel') {
+      var d = val.replace(/\D/g, '');
+      if (d.length === 12 && d.indexOf('57') === 0) d = d.slice(2);
+      if (/^(3\d{9}|60\d{8})$/.test(d)) {
+        st.tel = d;
+        mostrarFinal();
+        return;
+      }
+      st.telFallos++;
+      if (st.telFallos >= 3 && d.length >= 7) { st.tel = d; mostrarFinal(); return; }
+      botSay('Ese número no parece completo. Escríbelo con 10 dígitos, por ejemplo **316 322 7277**.', null);
+      return;
+    }
+    if (st.step === 'detalle') {
+      st.detalle = (st.detalle ? st.detalle + ' | ' : '') + val;
+      capturar(n);
+      st.step = 'chat';
+      enviar('Detalle de proyecto - ' + st.nombre);
+      botSay('Anotado! Se lo paso al Arq. Valero para que te contacte con la información completa.', ['Conectar ahora por WhatsApp']);
       return;
     }
 
-    // Todo lo demas: IA Gemini
-    addMsg(val, 'usr');
-    var typing = showTyping();
+    if (/conectar ahora por whatsapp/.test(n)) {
+      window.open(linkWhatsApp(), '_blank');
+      botSay('Abriendo WhatsApp con el resumen de tu proyecto.', null);
+      return;
+    }
+    if (/agregar informacion/.test(n)) {
+      st.step = 'detalle';
+      botSay('Cuéntame los detalles de tu proyecto:', null);
+      return;
+    }
+    if (/^(quiero mi diagnostico gratis)$/.test(n) && st.leadSent && !erpUrl()) {
+      botSay('Ya tengo tus datos, **' + primerNombre() + '**. Si quieres respuesta inmediata, escríbele por WhatsApp.', ['Conectar ahora por WhatsApp']);
+      return;
+    }
 
-    callGemini(val, function (response) {
-      removeTyping();
-      // Detectar marcador de captura de lead
-      var wantsLead = response.indexOf('##LEAD##') > -1;
-      var cleanResponse = response.replace('##LEAD##', '').trim();
-      botSay(cleanResponse, null);
-      if (wantsLead) {
-        setTimeout(pedirNombre, 1200);
-      }
-    });
+    var r = responder(val);
+    if (r === 'ERP' || (r && r[0] === 'ERP')) { mostrarInscripcion(); return; }
+    if (r === 'LEAD' || (r && r[0] === 'LEAD')) {
+      if (st.leadSent) botSay('Ya tengo tus datos, **' + primerNombre() + '**. El Arq. Valero te contactará. Si quieres respuesta inmediata, escríbele por WhatsApp.', ['Conectar ahora por WhatsApp']);
+      else pedirNombre();
+      return;
+    }
+    if (r[0] === 'SCROLL') {
+      botSay('Con gusto! Aquí te muestro los proyectos reales.', [CHIP_DX]);
+      setTimeout(function () {
+        var el = document.getElementById('portafolio');
+        if (el) el.scrollIntoView({ behavior: 'smooth' });
+      }, 900);
+      return;
+    }
+    var opts = r[1];
+    if (opts && st.leadSent && !erpUrl()) opts = opts.filter(function (o) { return o !== CHIP_DX; });
+    botSay(r[0], opts);
   }
 
   function sendMsg() {
     var val = inp.value.trim();
     if (!val) return;
     inp.value = '';
-    if (st.step !== 'nombre' && st.step !== 'tel') {
-      // Para steps de captura, addMsg se hace en handleInput
-      // Para chat libre, lo agregamos aqui
-    }
     handleInput(val);
   }
 
   // ══ INICIO ══════════════════════════════════════════════════════════════════
   function flujoInicio() {
     var txt = dentroHorario
-      ? 'Hola! Soy el asistente del **Arq. Javier Valero**. Estamos disponibles ahora mismo.\n\nCuentame sobre tu proyecto — te respondo al instante.'
-      : 'Hola! Ya termine mi jornada, pero no te vayas.\n\nDejame los datos de tu proyecto y el Arq. Valero te contacta **manana en la manana** — eres el primero en la lista.';
-    botSay(txt, ['Quiero construir mi casa', 'Tengo un proyecto comercial', 'Tengo un lote', 'Quiero remodelar', 'Cuanto cuesta construir', 'Hablar con el arquitecto']);
+      ? 'Hola! Soy el asistente del **Arq. Javier Valero**. Cuéntame sobre tu proyecto, te respondo al instante.'
+      : 'Hola! Soy el asistente del **Arq. Javier Valero**. Ahora estamos fuera de horario, pero déjame los datos de tu proyecto y te contactan el próximo día hábil.';
+    var chips = ['Quiero construir mi casa', 'Tengo un proyecto comercial', 'Tengo un lote', 'Quiero remodelar', 'Cuánto cuesta construir', 'Hablar con el arquitecto'];
+    if (erpUrl()) chips.unshift('Inscribirme como cliente');
+    botSay(txt, chips);
   }
 
   document.getElementById('jchatSend').onclick = function () { sendMsg(); };
-  inp.addEventListener('keypress', function (e) { if (e.key === 'Enter') sendMsg(); });
+  inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) sendMsg(); });
 
   window.jchatToggle = function () {
     open = !open;
@@ -1802,7 +1981,6 @@
   };
 
 })();
-
   </script>
   <script>
 (function () {
