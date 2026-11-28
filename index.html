@@ -377,6 +377,55 @@
 
   </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+<style id="ajustes-responsive">
+/* ═══ AJUSTES PARA COMPUTADOR, TABLET Y CELULAR ═══ */
+img, video, iframe { max-width: 100%; }
+nav { top: var(--banner-h, 0px); transition: top .4s ease; }
+
+/* Menú: el menú completo necesita ~1280px; por debajo se muestra el botón de hamburguesa */
+@media (max-width: 1280px) {
+  nav { padding: 0 1.5rem; }
+  .nav-links { display: none; }
+  .nav-links.open { display: flex; flex-direction: column; align-items: flex-start; position: fixed; top: calc(70px + var(--banner-h, 0px)); left: 0; right: 0; max-height: calc(100vh - 70px - var(--banner-h, 0px)); overflow-y: auto; background: var(--azul-oscuro); padding: 1.5rem 2rem; border-bottom: 1px solid rgba(79,195,247,0.1); box-shadow: 0 8px 24px rgba(0,0,0,0.3); gap: 1.1rem; }
+  .nav-toggle { display: flex; padding: 10px; margin-right: -10px; }
+  .nav-cta { display: inline-block; }
+  .nav-links.open li { margin: 0; padding: 0; }
+  .nav-links.open .nav-cta { margin-left: 0; }
+}
+
+/* Tablet y celular */
+@media (max-width: 900px) {
+  #alcance-panel { grid-column: 1 / -1 !important; }
+  .hero-content { grid-template-columns: minmax(0, 1fr); }
+  .hero-content > * { min-width: 0; }
+  .cotizador, .tipos-construccion, .problema, .proceso { padding-left: 1.25rem; padding-right: 1.25rem; }
+  .cotizador-card { padding: 1.5rem 1.25rem; }
+}
+@media (max-width: 600px) {
+  .cot-opt { flex: 1 1 auto; text-align: center; }
+  #jchat-box { width: calc(100vw - 24px); right: 12px; max-height: calc(100vh - 200px); max-height: calc(100dvh - 200px); }
+  #jchat-btn, #back-top { right: 20px; }
+  .whatsapp-float { right: 20px; bottom: 20px; }
+}
+@media (max-width: 600px) {
+  .cotizador-grid > *, .cotizador-resultado > *, .cotizador-resultado div { min-width: 0; }
+  .cotizador-resultado { padding: 1rem; }
+  .cotizador-resultado > div[style*="grid-template-columns:1fr 1fr"],
+  .cotizador-resultado > div[style*="grid-template-columns:auto 1fr"] { grid-template-columns: 1fr !important; gap: .8rem !important; }
+  .cotizador-resultado > div[style*="grid-template-columns:auto 1fr"] > div[style*="text-align:right"] { text-align: left !important; }
+  .res-precio { font-size: 1.9rem; overflow-wrap: anywhere; }
+  .hero-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .hero-stat { padding: 1.2rem .5rem; }
+  .hero-stat-num { font-size: 2rem; }
+  .hero-stat-label { letter-spacing: .06em; overflow-wrap: anywhere; }
+  .cot-group.full > div[style*="align-items:center;gap:0.75rem"] { flex-wrap: wrap; }
+  .cot-group.full > div[style*="align-items:center;gap:0.75rem"] > div { flex: 1 1 100% !important; }
+  .cotizador-resultado .btn-primary { width: 100%; justify-content: center; text-align: center; }
+}
+@media (max-width: 400px) {
+  .cotizador-card { padding: 1.25rem 1rem; }
+}
+</style>
 <script>
 /* ═══ CONFIGURACIÓN DEL ERP (UN SOLO LUGAR) ═══════════════════════════════════
    El botón "Inscribirme como cliente" y el chatbot usan <dominio>/inscripcion?canal=WEB
@@ -1640,6 +1689,9 @@
   // 1) Entra a https://web3forms.com  2) Escribe dijavaco@gmail.com  3) Pega aquí la clave que te llega
   var WEB3FORMS_KEY = 'PEGAR_CLAVE_WEB3FORMS';
   var WHATSAPP = '573163227277';
+  // URL de tu Worker de Cloudflare (archivo chatbot-worker.js). Con ella el chatbot conversa libremente con IA.
+  // Mientras esté vacía, usa el motor de respuestas local. Ejemplo: 'https://chatbot-java.tuusuario.workers.dev'
+  var CHAT_API_URL = '';
 
   // ══ ESTADO ══════════════════════════════════════════════════════════════════
   var msgs = document.getElementById('jchatMsgs');
@@ -1870,6 +1922,42 @@
       ['Conectar ahora por WhatsApp', 'Agregar información del proyecto']);
   }
 
+  // ══ CONVERSACIÓN CON IA (a través del Worker; la clave nunca va en la página) ═
+  var esperandoIA = false;
+  function preguntarIA(r) {
+    esperandoIA = true;
+    showTyping();
+    var historial = log.slice(-14).map(function (m) { return { role: m.q === 'Cliente' ? 'user' : 'assistant', content: m.t }; });
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var to = setTimeout(function () { if (ctrl) ctrl.abort(); }, 20000);
+    fetch(CHAT_API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: historial, erp: !!erpUrl() }),
+      signal: ctrl ? ctrl.signal : undefined
+    })
+      .then(function (res) { if (!res.ok) throw new Error('http'); return res.json(); })
+      .then(function (d) {
+        clearTimeout(to);
+        var t = String((d && d.reply) || '').trim();
+        if (!t) throw new Error('vacio');
+        removeTyping();
+        esperandoIA = false;
+        if (/\[\[FORMULARIO\]\]/.test(t) && erpUrl()) { mostrarInscripcion(); return; }
+        if (/\[\[CONTACTO\]\]/.test(t) && !st.leadSent) { pedirNombre(); return; }
+        t = t.replace(/\[\[[A-Z]+\]\]/g, '').trim();
+        if (!t) { botSay(r[0], null); return; }
+        addMsg(t, 'bot');
+        log.push({ q: 'Asistente', t: t.replace(/\*\*/g, '') });
+      })
+      .catch(function () {
+        clearTimeout(to);
+        removeTyping();
+        esperandoIA = false;
+        botSay(r[0], null);
+      });
+  }
+
   // ══ HANDLER PRINCIPAL ═══════════════════════════════════════════════════════
   function handleInput(val) {
     val = String(val).trim();
@@ -1948,6 +2036,7 @@
       }, 900);
       return;
     }
+    if (CHAT_API_URL) { preguntarIA(r); return; }
     var opts = r[1];
     if (opts && st.leadSent && !erpUrl()) opts = opts.filter(function (o) { return o !== CHIP_DX; });
     botSay(r[0], opts);
@@ -1955,7 +2044,7 @@
 
   function sendMsg() {
     var val = inp.value.trim();
-    if (!val) return;
+    if (!val || esperandoIA) return;
     inp.value = '';
     handleInput(val);
   }
@@ -1967,6 +2056,11 @@
       : 'Hola! Soy el asistente del **Arq. Javier Valero**. Ahora estamos fuera de horario, pero déjame los datos de tu proyecto y te contactan el próximo día hábil.';
     var chips = ['Quiero construir mi casa', 'Tengo un proyecto comercial', 'Tengo un lote', 'Quiero remodelar', 'Cuánto cuesta construir', 'Hablar con el arquitecto'];
     if (erpUrl()) chips.unshift('Inscribirme como cliente');
+    if (CHAT_API_URL) {
+      botSay('Hola! Bienvenido a **Diseños JAVA Construcciones**. Cuéntame, ¿qué proyecto tienes en mente? Escríbeme con tus palabras y te oriento.' +
+        (dentroHorario ? '' : '\n\nAhora estamos fuera de horario, pero te respondo igual y el equipo te contacta el próximo día hábil.'), null);
+      return;
+    }
     botSay(txt, chips);
   }
 
@@ -2006,6 +2100,18 @@
   }
   intentar(0);
 })();
+  </script>
+  <script>
+  /* Mantiene el menú visible cuando aparece el banner superior */
+  (function () {
+    function sync() {
+      var b = document.getElementById('sticky-banner');
+      var h = b && b.classList.contains('visible') ? b.offsetHeight : 0;
+      document.documentElement.style.setProperty('--banner-h', h + 'px');
+    }
+    setInterval(sync, 300);
+    window.addEventListener('resize', sync);
+  })();
   </script>
 </body>
 </html>
